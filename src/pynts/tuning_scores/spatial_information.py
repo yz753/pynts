@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, List
 
 import numpy as np
 import pynapple as nap
@@ -28,12 +28,21 @@ def compute_spatial_information(
     num_bins: Optional[int] = None,
     bin_size: float = 2.5,
     range: Optional[ArrayLike] = None,
+    trial_types: List[str],
+    test_blocks: List[str],
     smooth_sigma: float | ArrayLike = 2,
     epoch: Optional[nap.IntervalSet] = None,
     is_shuffle: bool = False,
 ):
     if epoch is None:
         epoch = cluster.time_support
+        
+    select_trial_type = session['trials'][session['trials']['type'].isin(trial_types)]
+    if session['training_or_test'] == 'test':
+        select_test_block = session['test_block'][session['test_block']['type'].isin(test_blocks)]
+        trials = select_trial_type.intersect(select_test_block)
+    else:
+        trials = select_trial_type
 
     if "vr" in session_type.lower():
         dim = 1
@@ -67,7 +76,7 @@ def compute_spatial_information(
             P,
             bins=bins,
             range=range,
-            epochs=epochs.intersect(session["moving"]),
+            epochs=epochs.intersect(session["moving"]).intersect(trials),
         )[0]
 
     tc, smooth_sigma = apply_smoothing(
