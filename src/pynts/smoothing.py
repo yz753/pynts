@@ -41,20 +41,38 @@ def gaussian_filter_nan(X, sigma, mode="reflect", keep=True):
         )
 
         # ---------------- 1D ----------------
-        if data.ndim == 1:
+        if data.ndim == 1 or (
+            data.ndim == 2 and 'unit' in X.dims
+        ):
             if no_smoothing:
                 kernel = Box1DKernel(3)
             else:
                 kernel = Gaussian1DKernel(stddev=sigma[0])
-
-            Y = convolve(
+                
+            # I added this to do batch smoothing on multiple neurons in VR. In this scenario, the dimension is 2D (n_neurons, n_position_bins) but it needs to be treated as 1D for each neuron.
+            axis = 0 if data.ndim == 1 else 1 - X.get_axis_num('unit')
+            
+            Y = np.apply_along_axis(
+                lambda row: convolve(
+                    row,
+                    kernel,
+                    boundary=mode,
+                    nan_treatment="interpolate",
+                    preserve_nan=keep,
+                    normalize_kernel=True,
+                ),
+                axis,
                 data,
-                kernel,
-                boundary=mode,
-                nan_treatment="interpolate",
-                preserve_nan=keep,
-                normalize_kernel=True,
             )
+
+            # Y = convolve(
+            #     data,
+            #     kernel,
+            #     boundary=mode,
+            #     nan_treatment="interpolate",
+            #     preserve_nan=keep,
+            #     normalize_kernel=True,
+            # )
 
         # ---------------- 2D ----------------
         elif data.ndim == 2:
