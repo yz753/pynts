@@ -14,7 +14,7 @@ from astropy.utils.exceptions import AstropyUserWarning
 from numpy.typing import ArrayLike
 
 
-def gaussian_filter_nan(X, sigma, mode="reflect", keep=True):
+def gaussian_filter_nan(X, sigma, mode="fill", keep=True):
     # Detect xarray
     is_xarray = hasattr(X, "values") and hasattr(X, "dims") and hasattr(X, "coords")
 
